@@ -120,16 +120,17 @@ def check_live():
         code, _, _ = fetch(SITE + p)
         (ok if code == 200 else fail)(f"{SITE}{p} → {code}")
     for p in ["/README.md", "/CLAUDE.md", "/tools/check.py"]:
-        code, _, _ = fetch(SITE + p)
+        code, _, _ = fetch(f"{SITE}{p}?check={int(time.time())}")  # 주소 뒤 ?check= 는 CDN 캐시 피하기
         (ok if code == 404 else fail)(f"내부 문서가 사이트에 안 보임 {p} → {code}")
     code, h, _ = fetch("http://sangsanggori.com/", follow=False)
     (ok if code in (301, 308) and h.get("Location", "").startswith("https://") else fail)(
         f"http → https 넘김 ({code})")
     # 방금 올린 내용이 반영됐는지: 로컬 index.html과 같아질 때까지 최대 3분 기다린다
-    local = read("index.html").encode("utf-8")
+    norm = lambda b: b.replace(b"\r\n", b"\n").strip()
+    local = norm(read("index.html").encode("utf-8"))
     for i in range(12):
         _, _, body = fetch(f"{SITE}/?check={int(time.time())}")
-        if body == local:
+        if norm(body) == local:
             ok("사이트의 index.html이 지금 파일과 같음 (반영 완료)")
             break
         time.sleep(15)
