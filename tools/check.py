@@ -8,7 +8,7 @@
 import pathlib, re, subprocess, sys, time, urllib.request, urllib.error
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PAGES = ["index.html", "producers.html"]
+PAGES = ["index.html", "producers.html", "privacy/index.html"]
 SITE = "https://sangsanggori.com"
 fails, warns = [], []
 
@@ -46,7 +46,7 @@ def local_refs(text):
 def check_files():
     print("1. 페이지가 부르는 파일이 모두 있는가")
     for name in PAGES + ["style.css"]:
-        missing = [r for r in local_refs(read(name)) if not (ROOT / r).exists()]
+        missing = [r for r in local_refs(read(name)) if not ((ROOT / name).parent / r).exists()]
         if missing:
             fail(f"{name}: 없는 파일 {missing}")
         else:
@@ -90,9 +90,12 @@ def check_rules():
         (ok if must in idx else fail)(f"index.html에 '{must}'")
     (ok if "contact@sangsanggori.com" in texts["contact.vcf"] else fail)("contact.vcf 메일")
     (ok if read("CNAME").strip() == "sangsanggori.com" else fail)("CNAME = sangsanggori.com")
+    for n in PAGES[1:]:
+        (ok if 'href="privacy/"' in read(n) or n.startswith("privacy") else fail)(f"{n} 아래에 개인정보처리방침 링크")
+    (ok if 'href="privacy/"' in idx else fail)("index.html 아래에 개인정보처리방침 링크 (구글 앱 심사에 필요)")
     sm = read("sitemap.xml")
     for p in PAGES:
-        url = SITE + "/" + ("" if p == "index.html" else p)
+        url = SITE + "/" + p.removesuffix("index.html")
         (ok if f"<loc>{url}</loc>" in sm else fail)(f"sitemap.xml에 {url}")
     if (ROOT / "v2").exists() or (ROOT / "hero.js").exists():
         warn("예전 시안 파일(v2/, hero.js)이 남아 있음")
@@ -116,7 +119,7 @@ def fetch(url, follow=True):
 
 def check_live():
     print("4. 실제 사이트 (올린 뒤)")
-    for p in ["/", "/producers.html", "/contact.vcf", "/assets/og.png"]:
+    for p in ["/", "/producers.html", "/privacy/", "/privacy", "/contact.vcf", "/assets/og.png"]:
         code, _, _ = fetch(SITE + p)
         (ok if code == 200 else fail)(f"{SITE}{p} → {code}")
     for p in ["/README.md", "/CLAUDE.md", "/tools/check.py"]:
