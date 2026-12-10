@@ -119,16 +119,7 @@ def fetch(url, follow=True):
 
 def check_live():
     print("4. 실제 사이트 (올린 뒤)")
-    for p in ["/", "/producers.html", "/privacy/", "/privacy", "/contact.vcf", "/assets/og.png"]:
-        code, _, _ = fetch(SITE + p)
-        (ok if code == 200 else fail)(f"{SITE}{p} → {code}")
-    for p in ["/README.md", "/CLAUDE.md", "/tools/check.py"]:
-        code, _, _ = fetch(f"{SITE}{p}?check={int(time.time())}")  # 주소 뒤 ?check= 는 CDN 캐시 피하기
-        (ok if code == 404 else fail)(f"내부 문서가 사이트에 안 보임 {p} → {code}")
-    code, h, _ = fetch("http://sangsanggori.com/", follow=False)
-    (ok if code in (301, 308) and h.get("Location", "").startswith("https://") else fail)(
-        f"http → https 넘김 ({code})")
-    # 방금 올린 내용이 반영됐는지: 로컬 index.html과 같아질 때까지 최대 3분 기다린다
+    # 먼저 방금 올린 내용이 반영됐는지: 로컬 index.html과 같아질 때까지 최대 3분 기다린다
     norm = lambda b: b.replace(b"\r\n", b"\n").strip()
     local = norm(read("index.html").encode("utf-8"))
     for i in range(12):
@@ -139,6 +130,15 @@ def check_live():
         time.sleep(15)
     else:
         fail("3분이 지나도 사이트가 지금 파일과 다름 (올렸는지, GitHub Pages 빌드 확인)")
+    for p in ["/", "/producers.html", "/privacy/", "/privacy", "/contact.vcf", "/assets/og.png"]:
+        code, _, _ = fetch(SITE + p)
+        (ok if code == 200 else fail)(f"{SITE}{p} → {code}")
+    for p in ["/README.md", "/CLAUDE.md", "/tools/check.py"]:
+        code, _, _ = fetch(f"{SITE}{p}?check={int(time.time())}")  # 주소 뒤 ?check= 는 CDN 캐시 피하기
+        (ok if code == 404 else fail)(f"내부 문서가 사이트에 안 보임 {p} → {code}")
+    code, h, _ = fetch("http://sangsanggori.com/", follow=False)
+    (ok if code in (301, 308) and h.get("Location", "").startswith("https://") else fail)(
+        f"http → https 넘김 ({code})")
 
 
 if __name__ == "__main__":
