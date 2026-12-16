@@ -86,7 +86,7 @@ def check_rules():
             fail(f"{n}: 주소가 '서구' 뒤 도로명까지 나옴")
     idx = texts["index.html"]
     for must in ["JsisOn OÜ (Estonia, 2025)", "한국 독점 라이선스 운영: 상상고리",
-                 "contact@sangsanggori.com", "327-52-00878"]:
+                 "contact@sangsanggori.com", "427-52-00878"]:
         (ok if must in idx else fail)(f"index.html에 '{must}'")
     (ok if "contact@sangsanggori.com" in texts["contact.vcf"] else fail)("contact.vcf 메일")
     (ok if read("CNAME").strip() == "sangsanggori.com" else fail)("CNAME = sangsanggori.com")
