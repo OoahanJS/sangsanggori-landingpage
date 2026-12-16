@@ -250,3 +250,29 @@ section { padding: 96px 0; }
 .room h3 small { font-family: var(--serif-en); font-size: 0.4em; font-weight: 600; letter-spacing: 0.3em; color: var(--navy); margin-left: 6px; vertical-align: 0.5em; }
 .room p:last-child { color: var(--ink-2); max-width: 30rem; }
 @media (min-width: 760px) { .rooms { grid-template-columns: 1fr 1fr; } .room { padding: 30px 32px 34px 0; border-bottom: 0; } .room + .room { padding-left: 32px; border-left: 1px solid var(--line); } }
+
+/* ---------- 처리방침 · 약관 · 업로더 ---------- */
+.foot a { text-decoration: underline; text-underline-offset: 3px; }
+.page-head .policy { max-width: 52rem; padding-bottom: 72px; margin-left: auto; margin-right: auto; }
+.policy h1 { font-size: clamp(2rem, 8.4vw, 3.4rem); word-break: keep-all; }
+.policy .eff { margin-top: 14px; color: var(--muted); }
+.policy .to-en { margin: 6px 0 28px; font-family: var(--serif-en); }
+.policy h2 { font-size: 1.25rem; margin: 44px 0 10px; padding-top: 20px; border-top: 1px solid var(--line); letter-spacing: 0; }
+.policy h2 .n { color: var(--red); margin-right: 10px; font-family: var(--serif-en); }
+.policy p, .policy li { color: var(--ink-2); line-height: 1.85; }
+.policy p + p { margin-top: 10px; }
+.policy .kicker { color: var(--red); }
+.policy ul, .policy ol { margin: 10px 0 10px 1.2em; }
+.policy li + li { margin-top: 6px; }
+.policy li b, .policy p b { color: var(--ink); }
+.policy a { color: var(--navy); text-decoration: underline; text-underline-offset: 3px; }
+.policy code { font-size: 0.92em; background: #efeae1; padding: 1px 6px; overflow-wrap: anywhere; }
+.policy .lead { font-family: var(--serif-ko); font-size: 1.25rem; color: var(--ink); line-height: 1.75; }
+.policy .steps li b { display: block; font-family: var(--serif-ko); }
+.policy .steps li + li { margin-top: 14px; }
+.policy .aside { margin-top: 26px; font-size: 0.92rem; color: var(--muted); }
+.policy .doc-links { margin-top: 26px; display: flex; gap: 20px; }
+.policy .en { margin-top: 64px; padding: 4px 0 0; border-top: 2px solid var(--ink); font-family: var(--serif-en); scroll-margin-top: 80px; }
+.policy .en .en-title { border: 0; margin-top: 20px; font-family: var(--serif-en); font-size: 1.7rem; }
+.policy .en h3 { margin: 26px 0 4px; font-family: var(--serif-en); font-size: 1.1rem; }
+.policy .en p, .policy .en li { font-size: 1.04rem; line-height: 1.7; }

@@ -8,7 +8,8 @@
 import pathlib, re, subprocess, sys, time, urllib.request, urllib.error
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PAGES = ["index.html", "producers.html", "privacy/index.html"]
+PAGES = ["index.html", "producers.html", "privacy/index.html", "terms/index.html", "uploader/index.html"]
+INNER = ["privacy/internal.html"]  # 사이트맵에는 안 넣는 안내
 SITE = "https://sangsanggori.com"
 fails, warns = [], []
 
@@ -32,7 +33,7 @@ def warn(msg):
 
 
 def local_refs(text):
-    refs = re.findall(r'(?:href|src|data-video|poster)="([^"]+)"', text)
+    refs = re.findall(r'(?:href|src|srcset|data-src|data-video|poster)="([^"]+)"', text)
     refs += re.findall(r'url\(([^)]+)\)', text)
     out = []
     for r in refs:
@@ -45,7 +46,7 @@ def local_refs(text):
 
 def check_files():
     print("1. 페이지가 부르는 파일이 모두 있는가")
-    for name in PAGES + ["style.css"]:
+    for name in PAGES + INNER + ["style.css"]:
         missing = [r for r in local_refs(read(name)) if not ((ROOT / name).parent / r).exists()]
         if missing:
             fail(f"{name}: 없는 파일 {missing}")
@@ -56,8 +57,8 @@ def check_files():
 def check_versions():
     print("2. CSS·JS 캐시 버전(?v=)이 두 페이지에서 같고, 고친 파일은 버전도 올렸는가")
     seen = {}
-    for name in PAGES:
-        for f, v in re.findall(r'(style\.css|app\.js|player\.js)\?v=([\w]+)', read(name)):
+    for name in PAGES + INNER:
+        for f, v in re.findall(r'(style\.css|app\.js|player\.js|services\.js)\?v=([\w]+)', read(name)):
             seen.setdefault(f, set()).add(v)
     for f, vs in seen.items():
         (ok if len(vs) == 1 else fail)(f"{f} 버전 {sorted(vs)}")
@@ -69,14 +70,14 @@ def check_versions():
     except FileNotFoundError:
         warn("git이 없어 버전 올림 여부는 건너뜀")
         return
-    for f in ("style.css", "app.js", "player.js"):
+    for f in ("style.css", "app.js", "player.js", "services.js"):
         if f in changed and not re.search(r'^\+.*' + re.escape(f) + r'\?v=', html_diff, re.M):
             fail(f"{f}를 고쳤는데 HTML의 {f}?v= 를 안 올림")
 
 
 def check_rules():
     print("3. 지킬 것 (개인정보·푸터·연락처·도메인)")
-    texts = {n: read(n) for n in PAGES + ["contact.vcf"]}
+    texts = {n: read(n) for n in PAGES + INNER + ["contact.vcf"]}
     for n, t in texts.items():
         if re.search(r'@gmail\.com', t):
             fail(f"{n}: 개인 지메일 주소가 들어 있음")
@@ -90,9 +91,16 @@ def check_rules():
         (ok if must in idx else fail)(f"index.html에 '{must}'")
     (ok if "contact@sangsanggori.com" in texts["contact.vcf"] else fail)("contact.vcf 메일")
     (ok if read("CNAME").strip() == "sangsanggori.com" else fail)("CNAME = sangsanggori.com")
-    for n in PAGES[1:]:
-        (ok if 'href="privacy/"' in read(n) or n.startswith("privacy") else fail)(f"{n} 아래에 개인정보처리방침 링크")
-    (ok if 'href="privacy/"' in idx else fail)("index.html 아래에 개인정보처리방침 링크 (구글 앱 심사에 필요)")
+    for n in PAGES:  # 구글 앱 심사 조건: 모든 페이지 아래에 처리방침·약관
+        up = "../" if "/" in n else ""
+        miss = [p for p in ("privacy/", "terms/", "uploader/") if f'href="{up}{p}"' not in texts[n]]
+        (fail if miss else ok)(f"{n} 아래에 개인정보처리방침·이용약관·업로더 링크" + (f" 빠짐 {miss}" if miss else ""))
+    flat = re.sub(r"<[^>]+>", "", texts["privacy/index.html"])
+    for must in ["Sangsanggori's use and transfer of information received from Google APIs to any other app will adhere to "
+                 "the Google API Services User Data Policy, including the Limited Use requirements.", "youtube.upload"]:
+        (ok if must in flat else fail)(f"개인정보처리방침에 '{must[:45]}…'")
+    for n in ("privacy/index.html", "terms/index.html", "uploader/index.html"):
+        (ok if "상상고리 업로더" in texts[n] and 'id="english"' in texts[n] else fail)(f"{n}에 앱 이름 「상상고리 업로더」와 영문")
     sm = read("sitemap.xml")
     for p in PAGES:
         url = SITE + "/" + p.removesuffix("index.html")
@@ -130,7 +138,7 @@ def check_live():
         time.sleep(15)
     else:
         fail("3분이 지나도 사이트가 지금 파일과 다름 (올렸는지, GitHub Pages 빌드 확인)")
-    for p in ["/", "/producers.html", "/privacy/", "/privacy", "/contact.vcf", "/assets/og.png"]:
+    for p in ["/", "/producers.html", "/privacy/", "/privacy", "/privacy/internal.html", "/terms/", "/uploader/", "/contact.vcf", "/assets/og.png"]:
         code, _, _ = fetch(SITE + p)
         (ok if code == 200 else fail)(f"{SITE}{p} → {code}")
     for p in ["/README.md", "/CLAUDE.md", "/tools/check.py"]:
